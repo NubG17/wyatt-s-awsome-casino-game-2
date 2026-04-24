@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Cozy Rain Casino Arcade</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+
+body {
+  margin: 0;
+  font-family: Inter, sans-serif;
+  background: #0b1220;
+  color: #e5e7eb;
+  text-align: center;
+  overflow-x: hidden;
+}
+
+.rain {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background-image: url("https://i.imgur.com/U3ZQbXv.png");
+  opacity: 0.12;
+  animation: rain 0.6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rain {
+  from { background-position: 0 0; }
+  to { background-position: -200px 400px; }
+}
+
+h1 {
+  margin-top: 25px;
+  font-weight: 600;
+}
+
+.box {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(12px);
+  padding: 16px;
+  margin: 16px auto;
+  width: 360px;
+  border-radius: 16px;
+}
+
+button {
+  padding: 8px 12px;
+  margin: 5px;
+  border-radius: 10px;
+  border: none;
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #818cf8;
+}
+
+input, select {
+  padding: 8px;
+  width: 80%;
+  margin: 5px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+}
+
+.slot { font-size: 34px; }
+
+.leaderboard li:first-child {
+  color: gold;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="rain"></div>
+
+<h1>🌧️ Cozy Rain Casino Arcade</h1>
+
+<div class="box">
+  <input id="username" placeholder="Enter username">
+  <button onclick="login()">Start</button>
+</div>
+
+<div class="box">
+  <p>👤 <span id="player">-</span></p>
+  <p>💰 <span id="balance">1000</span></p>
+  <p>🔥 <span id="streak">0</span></p>
+</div>
+
+<div class="box">
+  <h3>🎰 Slots</h3>
+  <div class="slot" id="slots">🍒 🍋 🍊</div>
+  <input id="slotBet" type="number" placeholder="Bet">
+  <button onclick="spin()">Spin</button>
+</div>
+
+<div class="box">
+  <h3>🎡 Roulette</h3>
+  <button onclick="roulette('red')">🔴</button>
+  <button onclick="roulette('black')">⚫</button>
+  <input id="roulBet" type="number" placeholder="Bet">
+</div>
+
+<div class="box">
+  <h3>🐎 Horse Racing</h3>
+  <select id="horsePick">
+    <option value="1">Horse 1</option>
+    <option value="2">Horse 2</option>
+    <option value="3">Horse 3</option>
+    <option value="4">Horse 4 ⭐</option>
+    <option value="5">Horse 5</option>
+    <option value="6">Horse 6</option>
+    <option value="7">Horse 7</option>
+  </select>
+  <input id="horseBet" type="number" placeholder="Bet">
+  <button onclick="race()">Start Race</button>
+  <pre id="race">Ready</pre>
+</div>
+
+<div class="box">
+  <h3>🎣 Fishing</h3>
+  <p id="fishText">Press start</p>
+  <input id="fishBet" type="number" placeholder="Bet">
+  <button onclick="startFish()">Start</button>
+  <button onclick="catchFish()">Catch</button>
+</div>
+
+<div class="box">
+  <h3>🎯 Reaction Game</h3>
+  <p id="skillText">Wait...</p>
+  <input id="skillBet" type="number" placeholder="Bet">
+  <button onclick="startSkill()">Start</button>
+  <button onclick="clickSkill()">CLICK</button>
+</div>
+
+<div class="box">
+  <h3>🏆 Leaderboard</h3>
+  <ul id="board"></ul>
+</div>
+
+<p id="result"></p>
+
+<script>
+let balance=1000, streak=0, player="";
+
+function save(){
+  localStorage.setItem("casino", JSON.stringify({balance,streak,player}));
+}
+
+function load(){
+  let d=JSON.parse(localStorage.getItem("casino"));
+  if(d){balance=d.balance; streak=d.streak; player=d.player;}
+  update(); board();
+}
+
+function login(){
+  player=document.getElementById("username").value;
+  update(); save(); board();
+}
+
+function update(){
+  document.getElementById("balance").innerText="💰 "+balance;
+  document.getElementById("streak").innerText="🔥 "+streak;
+  document.getElementById("player").innerText=player;
+}
+
+function result(t){document.getElementById("result").innerText=t;}
+
+// Slots
+function spin(){
+  let bet=+slotBet.value;if(bet>balance)return;
+  let s=["🍒","🍋","🍊","⭐","💎"];
+  let a=s[Math.random()*5|0],b=s[Math.random()*5|0],c=s[Math.random()*5|0];
+  slots.innerText=`${a} ${b} ${c}`;
+  if(a==b&&b==c){balance+=bet*5;streak++;}
+  else if(a==b||b==c){balance+=bet*2;streak++;}
+  else{balance-=bet;streak=0;}
+  update();board();
+}
+
+// Roulette
+function roulette(c){
+  let bet=+roulBet.value;if(bet>balance)return;
+  let r=["red","black"][Math.random()*2|0];
+  if(r==c){balance+=bet;result("Win");streak++;}
+  else{balance-=bet;result("Lose");streak=0;}
+  update();board();
+}
+
+// Horse
+function race(){
+  let bet=+horseBet.value,p=+horsePick.value;
+  let prog=[0,0,0,0,0,0,0],w;
+  race.innerText="Running...";
+  let i=setInterval(()=>{
+    for(let j=0;j<7;j++){
+      prog[j]+=Math.random()*(j==3?2.5:1.5);
+      if(prog[j]>20)w=j+1;
+    }
+    race.innerText=prog.map((v,i)=>`H${i+1}: 🐎 ${".".repeat(v|0)}`).join("\n");
+    if(w){
+      clearInterval(i);
+      if(w==p){balance+=bet*6;result("Win");}
+      else{balance-=bet;result("Lose "+w);}
+      update();board();
+    }
+  },200);
+}
+
+// Fishing
+let fish=0,fint;
+function startFish(){
+  fint=setInterval(()=>fish=Math.random(),150);
+  fishText.innerText="Reeling...";
+}
+function catchFish(){
+  clearInterval(fint);
+  let bet=+fishBet.value;
+  if(fish>.8&&fish<.95){balance+=bet*4;result("Big fish");}
+  else{balance-=bet;result("Lost fish");}
+  update();board();
+}
+
+// Skill
+let ok=0,t;
+function startSkill(){
+  ok=0;
+  t=setTimeout(()=>{ok=1;skillText.innerText="CLICK!"},Math.random()*3000);
+  skillText.innerText="Wait...";
+}
+function clickSkill(){
+  let bet=+skillBet.value;
+  if(ok){balance+=bet*3;result("Perfect");}
+  else{balance-=bet;result("Too early");}
+  ok=0;clearTimeout(t);
+  update();board();
+}
+
+// Leaderboard
+function board(){
+  let b=JSON.parse(localStorage.getItem("board")||"{}");
+  b[player]=balance;
+  localStorage.setItem("board",JSON.stringify(b));
+  board.innerHTML="";
+  Object.entries(b).sort((a,b)=>b[1]-a[1]).slice(0,5)
+  .forEach(([n,v])=>{
+    let li=document.createElement("li");
+    li.innerText=n+": "+v;
+    board.appendChild(li);
+  });
+}
+
+load();
+</script>
+
+</body>
+</html>
